@@ -224,3 +224,8 @@ __marimo__/
 
 #macOS
 .DS_Store
+Notebook/train.csv
+Notebook/test.csv
+Notebook/submission.csv
+*.csv
+/artifacts
