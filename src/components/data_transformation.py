@@ -80,9 +80,9 @@ class DataTransformation:
             input_feature_train_df = train_df.drop(columns=[target_column_name])
             target_feature_train_df = train_df[target_column_name]
 
-            input_feature_test_df = test_df
+            input_feature_test_df = test_df.drop(columns=[target_column_name])
+            target_feature_test_df = test_df[target_column_name]
             
-
             logging.info("Applying preprocessing object on training dataframe and testing dataframe")
 
             input_feature_train_arr = preprocessor_object.fit_transform(input_feature_train_df)
@@ -93,7 +93,7 @@ class DataTransformation:
             ]
 
             test_arr = np.c_[
-                input_feature_test_arr
+                input_feature_test_arr, np.array(target_feature_test_df)
             ]
 
             logging.info("Saved Preprocessing objects")

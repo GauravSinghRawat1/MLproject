@@ -5,9 +5,12 @@ from src.exception import CustomException
 
 from dataclasses import dataclass
 import pandas as pd
+from sklearn.model_selection import train_test_split
 
 from src.components.data_transformation import DataTransformation
 from src.components.data_transformation import DataTranformationConfig
+from src.components.model_trainer import ModelTrainerConfig
+from src.components.model_trainer import ModelTrainer
 @dataclass
 class DataIngestionConfig:
     train_source_path: str = os.path.join("notebook", "data", "train.csv")
@@ -24,15 +27,15 @@ class DataIngestion:
     def initiate_data_ingestion(self):
         logging.info("Entered the data ingestion method or component")
         try:
-            train_df = pd.read_csv(self.ingestion_config.train_source_path)
-            test_df = pd.read_csv(self.ingestion_config.test_source_path)
+            df = pd.read_csv(self.ingestion_config.train_source_path)
 
             logging.info('Read the dataset as dataframe')
 
             os.makedirs(os.path.dirname(self.ingestion_config.train_data_path),exist_ok = True)
 
-            train_df.to_csv(self.ingestion_config.train_data_path, index=False, header=True)
-            test_df.to_csv(self.ingestion_config.test_data_path, index=False, header=True)
+            train_df,test_df = train_test_split(df,test_size = 0.2, random_state = 42)
+            train_df.to_csv(self.ingestion_config.train_data_path,index=False,header = True)
+            test_df.to_csv(self.ingestion_config.test_data_path,index=False,header = True)
 
             logging.info("Ingestion of pre-split data is completed")
 
@@ -49,4 +52,7 @@ if __name__ == "__main__":
     obj = DataIngestion()
     train_data,test_data = obj.initiate_data_ingestion()
     data_transformation = DataTransformation()
-    data_transformation.initiate_data_transformation(train_data,test_data)
+    train_arr,test_arr,_ = data_transformation.initiate_data_transformation(train_data,test_data)
+
+    modeltrainer = ModelTrainer()
+    print(modeltrainer.initiate_model_trainer(train_arr,test_arr))
