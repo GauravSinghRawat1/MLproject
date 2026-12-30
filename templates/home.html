@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smartphone Addiction Risk Predictor</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --border: #334155;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem 3rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.7rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 1.75rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin: 1.5rem 0 0.75rem;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      margin-bottom: 0.35rem;
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .hint {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    button {
+      margin-top: 1.75rem;
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover { background: var(--accent-hover); }
+
+    .result {
+      margin-top: 1.5rem;
+      padding: 1.15rem 1.25rem;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+    }
+
+    .result.high-risk { border-color: var(--danger); }
+    .result.low-risk { border-color: var(--success); }
+
+    .result-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .result-meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .error {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--danger);
+      color: #fecaca;
+      background: rgba(248, 113, 113, 0.1);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Smartphone Addiction Predictor</h1>
+    <p class="subtitle">
+      Enter daily phone usage and lifestyle details to estimate the probability of smartphone addiction (<code>addicted_label</code>).
+    </p>
+
+    <form action="{{ url_for('predict_datapoint') }}" method="post">
+      <div class="section-title">Demographics & Well-Being</div>
+      <div class="grid">
+        <div>
+          <label for="age">Age (years)</label>
+          <input id="age" name="age" type="number" min="10" max="100" step="1" placeholder="e.g., 22" value="{{ form_data.age if form_data else '' }}" required />
+          <span class="hint">Typically 18–35 in training data</span>
+        </div>
+
+        <div>
+          <label for="gender">Gender</label>
+          <select id="gender" name="gender" required>
+            <option value="" disabled {% if not form_data %}selected{% endif %}>Select gender</option>
+            <option value="Male" {% if form_data and form_data.gender == 'Male' %}selected{% endif %}>Male</option>
+            <option value="Female" {% if form_data and form_data.gender == 'Female' %}selected{% endif %}>Female</option>
+            <option value="Other" {% if form_data and form_data.gender == 'Other' %}selected{% endif %}>Other</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="stress_level">Stress Level</label>
+          <select id="stress_level" name="stress_level" required>
+            <option value="" disabled {% if not form_data %}selected{% endif %}>Select stress level</option>
+            <option value="Low" {% if form_data and form_data.stress_level == 'Low' %}selected{% endif %}>Low</option>
+            <option value="Medium" {% if form_data and form_data.stress_level == 'Medium' %}selected{% endif %}>Medium</option>
+            <option value="High" {% if form_data and form_data.stress_level == 'High' %}selected{% endif %}>High</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="academic_work_impact">Academic / Work Impact</label>
+          <select id="academic_work_impact" name="academic_work_impact" required>
+            <option value="" disabled {% if not form_data %}selected{% endif %}>Select impact</option>
+            <option value="Yes" {% if form_data and form_data.academic_work_impact == 'Yes' %}selected{% endif %}>Yes</option>
+            <option value="No" {% if form_data and form_data.academic_work_impact == 'No' %}selected{% endif %}>No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-title">Daily Hours Breakdown</div>
+      <div class="grid">
+        <div>
+          <label for="daily_screen_time_hours">Daily Screen Time (hrs)</label>
+          <input id="daily_screen_time_hours" name="daily_screen_time_hours" type="number" min="0" max="24" step="0.1" placeholder="e.g., 6.5" value="{{ form_data.daily_screen_time_hours if form_data else '' }}" required />
+        </div>
+
+        <div>
+          <label for="weekend_screen_time">Weekend Screen Time (hrs)</label>
+          <input id="weekend_screen_time" name="weekend_screen_time" type="number" min="0" max="24" step="0.1" placeholder="e.g., 8.0" value="{{ form_data.weekend_screen_time if form_data else '' }}" required />
+        </div>
+
+        <div>
+          <label for="social_media_hours">Social Media (hrs/day)</label>
+          <input id="social_media_hours" name="social_media_hours" type="number" min="0" max="24" step="0.1" placeholder="e.g., 3.2" value="{{ form_data.social_media_hours if form_data else '' }}" required />
+        </div>
+
+        <div>
+          <label for="gaming_hours">Gaming (hrs/day)</label>
+          <input id="gaming_hours" name="gaming_hours" type="number" min="0" max="24" step="0.1" placeholder="e.g., 1.5" value="{{ form_data.gaming_hours if form_data else '' }}" required />
+        </div>
+
+        <div>
+          <label for="work_study_hours">Work / Study (hrs/day)</label>
+          <input id="work_study_hours" name="work_study_hours" type="number" min="0" max="24" step="0.1" placeholder="e.g., 6.0" value="{{ form_data.work_study_hours if form_data else '' }}" required />
+        </div>
+
+        <div>
+          <label for="sleep_hours">Sleep Duration (hrs/day)</label>
+          <input id="sleep_hours" name="sleep_hours" type="number" min="0" max="24" step="0.1" placeholder="e.g., 7.0" value="{{ form_data.sleep_hours if form_data else '' }}" required />
+        </div>
+      </div>
+
+      <div class="section-title">Phone Interaction Habits</div>
+      <div class="grid">
+        <div>
+          <label for="notifications_per_day">Notifications per Day</label>
+          <input id="notifications_per_day" name="notifications_per_day" type="number" min="0" step="1" placeholder="e.g., 95" value="{{ form_data.notifications_per_day if form_data else '' }}" required />
+        </div>
+
+        <div>
+          <label for="app_opens_per_day">App Opens per Day</label>
+          <input id="app_opens_per_day" name="app_opens_per_day" type="number" min="0" step="1" placeholder="e.g., 60" value="{{ form_data.app_opens_per_day if form_data else '' }}" required />
+        </div>
+      </div>
+
+      <button type="submit">Predict Addiction Probability</button>
+    </form>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    {% if results is not none %}
+      <section class="result {% if results == 1 %}high-risk{% else %}low-risk{% endif %}" aria-live="polite">
+        <div class="result-title">
+          {% if results == 1 %}
+            Predicted: Addicted (1)
+          {% else %}
+            Predicted: Not Addicted (0)
+          {% endif %}
+        </div>
+        {% if probability is not none %}
+          <div class="result-meta">
+            Estimated probability of addiction: <strong>{{ "%.2f"|format(probability * 100) }}%</strong>
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -1,10 +1,11 @@
 import os
 import sys
 from dataclasses import dataclass
+import numpy as np
 
 from sklearn.ensemble import(
     AdaBoostClassifier,
-    GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
     RandomForestClassifier,
 )
 
@@ -37,21 +38,55 @@ class ModelTrainer:
                 test_array[:,-1]
             )
             models = {
-                # "Random Forest": RandomForestClassifier(),
-                # "Decision Tree": DecisionTreeClassifier(),
-                # "Gradient Boosting": GradientBoostingClassifier(),
-                # "Logistic Regression": LogisticRegression(),
-                "XGBClassifier": XGBClassifier(),
-                # "AdaBoost Classifier": AdaBoostClassifier(),
+                "Logistic Regression": LogisticRegression(),
+                "Decision Tree": DecisionTreeClassifier(random_state=42),
+                "Random Forest": RandomForestClassifier(random_state=42, n_jobs=-1),
+                "Gradient Boosting": HistGradientBoostingClassifier(random_state=42,early_stopping=True),  # stops once validation AUC plateaus
+                # "AdaBoost Classifier": AdaBoostClassifier(random_state=42),
+                "XGBClassifier": XGBClassifier(
+                    random_state=42,
+                    eval_metric="auc",
+                    tree_method="hist",
+                    n_jobs=2,  # keep low if GridSearchCV uses n_jobs=-1
+                ),
             }
-            model_report: dict = evaluate_models(X_train = X_train,y_train = y_train,X_test = X_test,y_test = y_test,models= models)
+
+            params = {
+                "Logistic Regression": {
+                    "C": [0.01, 0.1, 1.0, 10.0],
+                    "solver": ["lbfgs", "liblinear"],
+                    "class_weight": [None, "balanced"],
+                    "max_iter": [500],
+                },
+                "Decision Tree": {
+                    "criterion": ["gini", "log_loss"],
+                    "max_depth": [4, 8, 14, None],
+                    "min_samples_leaf": [1, 5, 20],
+                    "class_weight": [None, "balanced"],
+                },
+                "Gradient Boosting": {
+                    "max_iter": [100, 200],
+                    "learning_rate": [0.05, 0.1],
+                    "max_depth": [3, 5, None],
+                    "min_samples_leaf": [20, 50],
+                    "l2_regularization": [0.0, 1.0],
+                },
+                "XGBClassifier": {
+                    "n_estimators": [100, 200],
+                    "learning_rate": [0.05, 0.1],
+                    "max_depth": [3, 6],
+                    "subsample": [0.8],
+                    "colsample_bytree": [0.8],
+                },
+            }  
+            model_report,best_models = evaluate_models(X_train = X_train,y_train = y_train,X_test = X_test,y_test = y_test,models= models,params = params)
 
             best_model_score = max(model_report.values())
 
             best_model_name = list(model_report.keys())[
                 list(model_report.values()).index(best_model_score)
             ]
-            best_model = models[best_model_name]
+            best_model = best_models[best_model_name]
             logging.info("Best model found on both training and testing data")
 
             save_object(
@@ -59,8 +94,12 @@ class ModelTrainer:
                 obj = best_model
             )
 
-            predicted = best_model.predict(X_test)
-            score = roc_auc_score(y_test,predicted)
+            y_test_score = (
+                best_model.predict_proba(X_test)[:, 1]
+                if hasattr(best_model, "predict_proba")
+                else best_model.decision_function(X_test)
+            )
+            score = roc_auc_score(y_test,y_test_score)
 
             return score
 
